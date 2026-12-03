@@ -330,7 +330,7 @@ jobs:
           pattern: wheels-linux-x86_64-*
           path: wheels
           merge-multiple: true
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: false
       - name: List built wheels
@@ -363,7 +363,7 @@ jobs:
           pattern: wheels-windows-x64-*
           path: wheels
           merge-multiple: true
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: false
       - name: List built wheels
@@ -405,7 +405,7 @@ jobs:
           python-version: ${{ matrix.python }}
           architecture: arm64
           allow-prereleases: true
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: false
       - name: List built wheels
@@ -429,7 +429,7 @@ jobs:
           pattern: wheels-macos-aarch64-*
           path: wheels
           merge-multiple: true
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: false
       - name: List built wheels
@@ -484,7 +484,7 @@ jobs:
             wheels-sdist/*.tar.gz
       - name: Install uv
         if: ${{ startsWith(github.ref, 'refs/tags/') }}
-        uses: astral-sh/setup-uv@v10.3.3
+        uses: astral-sh/setup-uv@v10.4.2
       - name: Publish to PyPI
         if: ${{ startsWith(github.ref, 'refs/tags/') }}
         run: uv publish --trusted-publishing always 'wheels-*/*.whl' 'wheels-sdist/*.tar.gz'
@@ -514,6 +514,6 @@ jobs:
       id-token: write
     steps:
       - uses: actions/download-artifact@v8
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: Publish to TestPyPI
         run: uv publish --trusted-publishing always --publish-url https://test.pypi.org/legacy/ 'wheels-*/*.whl' 'wheels-sdist/*.tar.gz'
