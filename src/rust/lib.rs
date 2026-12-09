@@ -349,7 +349,6 @@ fn svg_to_bytes(
     shape_rendering: String,
     text_rendering: String,
     image_rendering: String,
-    // Font contents, after the existing arguments so their positions stay the same
     font_data: Option<Vec<Vec<u8>>>,
 ) -> PyResult<Vec<u8>> {
     if log_information.unwrap_or(false) {
