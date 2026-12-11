@@ -6,9 +6,8 @@ Based on
 
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use resvg::usvg::fontdb;
-use resvg::{self, usvg::FontResolver};
-use std::sync::{Arc, Once, OnceLock};
+use resvg::usvg::{FontdbResolver, Resolvers, fontdb};
+use std::sync::{Once, OnceLock};
 
 // Process level lock to allow multiple process to not call start many times
 static START: Once = Once::new();
@@ -93,7 +92,7 @@ impl FitTo {
         )
     }
 }
-struct Opts<'a> {
+struct Opts {
     //  font_size: u32,
     serif_family: Option<String>,
     sans_serif_family: Option<String>,
@@ -106,7 +105,7 @@ struct Opts<'a> {
     font_data: Option<Vec<Vec<u8>>>,
     // Abstract Classes
     fit_to: FitTo,
-    usvg_opt: resvg::usvg::Options<'a>,
+    usvg_opt: resvg::usvg::Options,
     // Renderers
     skip_system_fonts: bool,
 }
@@ -177,7 +176,7 @@ fn render_svg(
     Ok(pixmap)
 }
 
-fn resvg_magic(mut options: Opts, svg_string: String) -> Result<Vec<u8>, String> {
+fn resvg_magic(options: Opts, svg_string: String) -> Result<Vec<u8>, String> {
     let xml_tree = {
         let xml_opt = resvg::usvg::roxmltree::ParsingOptions {
             allow_dtd: true,
@@ -186,16 +185,10 @@ fn resvg_magic(mut options: Opts, svg_string: String) -> Result<Vec<u8>, String>
         resvg::usvg::roxmltree::Document::parse_with_options(&svg_string, xml_opt)
             .map_err(|e| e.to_string())
     }?;
-    let has_text_nodes = xml_tree
-        .descendants()
-        .any(|n| n.has_tag_name(("http://www.w3.org/2000/svg", "text")));
-
-    if has_text_nodes {
-        let fontdb = Arc::get_mut(&mut options.usvg_opt.fontdb)
-            .expect("fontdb Arc should be uniquely owned");
-        if !options.skip_system_fonts {
+    let resolver = FontdbResolver::new(move || {
+        let mut fontdb = if !options.skip_system_fonts {
             // Clone is O(N) in face-metadata strings but font binary data stays behind Arc.
-            *fontdb = get_system_fontdb().clone();
+            get_system_fontdb().clone()
         } else {
             let no_font_files = options.font_files.as_ref().is_none_or(|v| v.is_empty());
             let no_font_dirs = options.font_dirs.as_ref().is_none_or(|v| v.is_empty());
@@ -206,10 +199,11 @@ fn resvg_magic(mut options: Opts, svg_string: String) -> Result<Vec<u8>, String>
                     "No fonts provided and system fonts are skipped. Text might not be rendered."
                 );
             }
-        }
+            fontdb::Database::new()
+        };
 
         load_fonts(
-            fontdb,
+            &mut fontdb,
             &options.font_files,
             &options.font_dirs,
             options.font_data,
@@ -219,11 +213,14 @@ fn resvg_magic(mut options: Opts, svg_string: String) -> Result<Vec<u8>, String>
             options.fantasy_family.unwrap(),
             options.monospace_family.unwrap(),
         );
-    }
-
-    let tree = {
-        resvg::usvg::Tree::from_xmltree(&xml_tree, &options.usvg_opt).map_err(|e| e.to_string())
-    }?;
+        fontdb
+    });
+    let resolvers = Resolvers {
+        font: &resolver,
+        ..Default::default()
+    };
+    let tree = resvg::usvg::Tree::from_xmltree(&xml_tree, &options.usvg_opt, &resolvers)
+        .map_err(|e| e.to_string())?;
     let pixmap = render_svg(options.background, options.fit_to, &tree)?;
     pixmap.encode_png().map_err(|e| e.to_string())
 }
@@ -535,8 +532,6 @@ fn svg_to_bytes(
         None => None,
     };
 
-    let fontdb = resvg::usvg::fontdb::Database::new();
-
     let usvg_options = resvg::usvg::Options {
         resources_dir: _resources_dir,
         dpi: dpi_value,
@@ -548,9 +543,7 @@ fn svg_to_bytes(
         image_rendering: _image_rendering,
         style_sheet: Some(style_sheet.unwrap_or_default()),
         default_size,
-        image_href_resolver: resvg::usvg::ImageHrefResolver::default(),
-        fontdb: Arc::new(fontdb),
-        font_resolver: FontResolver::default(),
+        max_depth: resvg::usvg::DEFAULT_MAX_DEPTH,
     };
 
     let options = Opts {
