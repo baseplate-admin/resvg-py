@@ -280,6 +280,8 @@ fn resvg_magic(options: Opts, svg_string: String) -> Result<Vec<u8>, String> {
 /// :type image_rendering: str
 /// :param font_data: Font contents (TrueType or OpenType ``bytes``) loaded from memory.
 /// :type font_data: list[bytes] | None
+/// :param max_depth: Maximum SVG nesting depth during parsing. Defaults to 1024.
+/// :type max_depth: int
 /// :returns: PNG-encoded image data.
 /// :rtype: bytes
 /// :raises ValueError: On empty/invalid SVG, bad option values, unparseable background color, or render failure.
@@ -311,6 +313,7 @@ fn resvg_magic(options: Opts, svg_string: String) -> Result<Vec<u8>, String> {
     text_rendering = "optimize_legibility".to_owned(),
     image_rendering = "optimize_quality".to_owned(),
     font_data = None,
+    max_depth = resvg::usvg::DEFAULT_MAX_DEPTH,
     ))]
 fn svg_to_bytes(
     svg_string: Option<String>,
@@ -347,6 +350,7 @@ fn svg_to_bytes(
     text_rendering: String,
     image_rendering: String,
     font_data: Option<Vec<Vec<u8>>>,
+    max_depth: u32,
 ) -> PyResult<Vec<u8>> {
     if log_information.unwrap_or(false) {
         START.call_once(|| {
@@ -543,7 +547,7 @@ fn svg_to_bytes(
         image_rendering: _image_rendering,
         style_sheet: Some(style_sheet.unwrap_or_default()),
         default_size,
-        max_depth: resvg::usvg::DEFAULT_MAX_DEPTH,
+        max_depth,
     };
 
     let options = Opts {

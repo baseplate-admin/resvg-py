@@ -20,3 +20,18 @@ def test_broken_svg_raises_exception():
 def test_rendering_policy_none_raises_type_error(argument):
     with pytest.raises(TypeError):
         resvg_py.svg_to_bytes(svg_string=SVG, **{argument: None})
+
+
+def test_max_depth_limits_svg_nesting_per_call():
+    svg = """
+    <svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+      <g><g><rect width="4" height="4"/></g></g>
+    </svg>
+    """
+
+    with pytest.raises(ValueError):
+        resvg_py.svg_to_bytes(svg_string=svg, max_depth=2)
+
+    assert resvg_py.svg_to_bytes(svg_string=svg) == resvg_py.svg_to_bytes(
+        svg_string=svg, max_depth=3
+    )
