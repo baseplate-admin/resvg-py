@@ -117,16 +117,71 @@ jobs:
       matrix:
         include:
           # PyPy 3.11 / pp73. Rows without a test interpreter verify the wheel tag.
-          - { platform: linux, target: x86_64, runner: ubuntu-26.04, name: "pypy3.11", tag: pypy311-pp73, interpreter: pypy3.11, test_python: "pypy@3.11.15" }
-          - { platform: linux, target: x86, runner: ubuntu-24.04, name: "pypy3.11", tag: pypy311-pp73, interpreter: pypy3.11 }
-          - { platform: linux, target: aarch64, runner: ubuntu-26.04, name: "pypy3.11", tag: pypy311-pp73, interpreter: pypy3.11 }
-          - { platform: linux, target: armv7, runner: ubuntu-26.04, name: "pypy3.11", tag: pypy311-pp73, interpreter: pypy3.11 }
-          - { platform: linux, target: s390x, runner: ubuntu-26.04, name: "pypy3.11", tag: pypy311-pp73, interpreter: pypy3.11 }
-          - { platform: linux, target: ppc64le, runner: ubuntu-26.04, name: "pypy3.11", tag: pypy311-pp73, interpreter: pypy3.11 }
-          - { platform: musllinux, target: x86_64, runner: ubuntu-26.04, name: "pypy3.11", tag: pypy311-pp73, interpreter: pypy3.11, manylinux: musllinux_1_2 }
-          - { platform: musllinux, target: x86, runner: ubuntu-26.04, name: "pypy3.11", tag: pypy311-pp73, interpreter: pypy3.11, manylinux: musllinux_1_2 }
-          - { platform: musllinux, target: aarch64, runner: ubuntu-26.04, name: "pypy3.11", tag: pypy311-pp73, interpreter: pypy3.11, manylinux: musllinux_1_2 }
-          - { platform: musllinux, target: armv7, runner: ubuntu-26.04, name: "pypy3.11", tag: pypy311-pp73, interpreter: pypy3.11, manylinux: musllinux_1_2 }
+          - platform: linux
+            target: x86_64
+            runner: ubuntu-26.04
+            tag: pypy311-pp73
+            name: "pypy3.11"
+            interpreter: pypy3.11
+            test_python: "pypy@3.11.15"
+          - platform: linux
+            target: x86
+            runner: ubuntu-24.04
+            tag: pypy311-pp73
+            name: "pypy3.11"
+            interpreter: pypy3.11
+          - platform: linux
+            target: aarch64
+            runner: ubuntu-26.04
+            tag: pypy311-pp73
+            name: "pypy3.11"
+            interpreter: pypy3.11
+          - platform: linux
+            target: armv7
+            runner: ubuntu-26.04
+            tag: pypy311-pp73
+            name: "pypy3.11"
+            interpreter: pypy3.11
+          - platform: linux
+            target: s390x
+            runner: ubuntu-26.04
+            tag: pypy311-pp73
+            name: "pypy3.11"
+            interpreter: pypy3.11
+          - platform: linux
+            target: ppc64le
+            runner: ubuntu-26.04
+            tag: pypy311-pp73
+            name: "pypy3.11"
+            interpreter: pypy3.11
+          - platform: musllinux
+            target: x86_64
+            runner: ubuntu-26.04
+            tag: pypy311-pp73
+            name: "pypy3.11"
+            interpreter: pypy3.11
+            manylinux: musllinux_1_2
+          - platform: musllinux
+            target: x86
+            runner: ubuntu-26.04
+            tag: pypy311-pp73
+            name: "pypy3.11"
+            interpreter: pypy3.11
+            manylinux: musllinux_1_2
+          - platform: musllinux
+            target: aarch64
+            runner: ubuntu-26.04
+            tag: pypy311-pp73
+            name: "pypy3.11"
+            interpreter: pypy3.11
+            manylinux: musllinux_1_2
+          - platform: musllinux
+            target: armv7
+            runner: ubuntu-26.04
+            tag: pypy311-pp73
+            name: "pypy3.11"
+            interpreter: pypy3.11
+            manylinux: musllinux_1_2
 
           # PyPy 8 wheels are tested with the interpreter and image used to build them.
           - platform: linux
