@@ -29,22 +29,6 @@ Requirements
    Python **3.10** through **3.15** is supported. Python 3.9 wheels are no
    longer built -- upgrade your interpreter or install from source.
 
-PyPy wheels
------------
-
-Linux PyPy wheels are specific to both the Python version and the PyPy ABI.
-For Python 3.12, use PyPy 8.1 or later with ABI ``pp81`` where a wheel is
-available. We keep existing Python 3.12 ``pp80`` wheels through the first
-resvg-py release that ships the corresponding ``pp81`` wheel.
-
-On Python 3.11, PyPy 8.0 (``pp80``) is the upgrade path from PyPy 7.3
-(``pp73``). We will announce the last ``pp73`` wheel release for a target
-once its ``pp80`` replacement has shipped. We will announce the end of
-PyPy 3.11 wheel support separately.
-
-When wheel support ends for your interpreter, you can pin the last
-resvg-py release with a compatible wheel or build from source.
-
 Install
 -------
 
