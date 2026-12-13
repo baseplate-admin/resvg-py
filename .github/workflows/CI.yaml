@@ -110,130 +110,125 @@ jobs:
           if-no-files-found: error
 
   pypy:
-    name: ${{ matrix.platform }} ${{ matrix.target }} ${{ matrix.variant.name }}
-    runs-on: ${{ matrix.runner }}
+    name: ${{ matrix.platform.name }} ${{ matrix.platform.target }} ${{ matrix.variant.name }}
+    runs-on: ${{ matrix.platform.runner }}
     defaults:
       run:
         shell: bash
     strategy:
       fail-fast: false
       matrix:
+        # The seven targets without upstream PyPy 8 binaries use explicit target ABI data.
+        cross: [true]
+        platform:
+          - {name: linux, target: armv7, runner: ubuntu-24.04, manylinux: auto, extension: arm-linux-gnueabihf, build_only_abi: pypy312-pp80}
+          - {name: linux, target: ppc64le, runner: ubuntu-24.04, manylinux: auto, extension: powerpc64le-linux-gnu}
+          - {name: linux, target: s390x, runner: ubuntu-24.04, manylinux: auto, extension: s390x-linux-gnu}
+          - {name: musllinux, target: x86_64, runner: ubuntu-24.04, manylinux: musllinux_1_2, extension: x86_64-linux-gnu}
+          - {name: musllinux, target: x86, runner: ubuntu-24.04, manylinux: musllinux_1_2, extension: i386-linux-gnu}
+          - {name: musllinux, target: aarch64, runner: ubuntu-24.04, manylinux: musllinux_1_2, extension: aarch64-linux-gnu}
+          - {name: musllinux, target: armv7, runner: ubuntu-24.04, manylinux: musllinux_1_2, build_only: true}
+        variant:
+          - &pypy311_pp80
+            tag: pypy311-pp80
+            name: "pypy3.11 (PyPy 8.0)"
+            interpreter: /opt/python/pp311-pypy311_pp80/bin/python
+            manylinux: '2_28'
+            test_in_container: true
+          - &pypy312_pp80
+            tag: pypy312-pp80
+            name: "pypy3.12 (PyPy 8.0)"
+            interpreter: /opt/python/pp312-pypy312_pp80/bin/python
+            manylinux: '2_28'
+            test_in_container: true
+          - &pypy312_pp81
+            tag: pypy312-pp81
+            name: "pypy3.12 (PyPy 8.1)"
+            interpreter: ./.pypy-pp81/bin/pypy3
+            manylinux: '2_28'
+            test_in_container: true
         include:
           # PyPy 3.11 / pp73. Rows without a test interpreter verify the wheel tag.
-          - platform: linux
-            target: x86_64
-            runner: ubuntu-26.04
+          - cross: false
+            platform: {name: linux, target: x86_64, runner: ubuntu-26.04}
             variant: &pypy311_pp73
               tag: pypy311-pp73
               name: "pypy3.11"
               interpreter: pypy3.11
             test_python: "pypy@3.11.15"
-          - platform: linux
-            target: x86
-            runner: ubuntu-24.04
+          - cross: false
+            platform: {name: linux, target: x86, runner: ubuntu-24.04}
             variant: *pypy311_pp73
-          - platform: linux
-            target: aarch64
-            runner: ubuntu-26.04
+          - cross: false
+            platform: {name: linux, target: aarch64, runner: ubuntu-26.04}
             variant: *pypy311_pp73
-          - platform: linux
-            target: armv7
-            runner: ubuntu-26.04
+          - cross: false
+            platform: {name: linux, target: armv7, runner: ubuntu-26.04}
             variant: *pypy311_pp73
-          - platform: linux
-            target: s390x
-            runner: ubuntu-26.04
+          - cross: false
+            platform: {name: linux, target: s390x, runner: ubuntu-26.04}
             variant: *pypy311_pp73
-          - platform: linux
-            target: ppc64le
-            runner: ubuntu-26.04
+          - cross: false
+            platform: {name: linux, target: ppc64le, runner: ubuntu-26.04}
             variant: *pypy311_pp73
-          - platform: musllinux
-            target: x86_64
-            runner: ubuntu-26.04
+          - cross: false
+            platform: {name: musllinux, target: x86_64, runner: ubuntu-26.04}
             variant: *pypy311_pp73
             manylinux: musllinux_1_2
-          - platform: musllinux
-            target: x86
-            runner: ubuntu-26.04
+          - cross: false
+            platform: {name: musllinux, target: x86, runner: ubuntu-26.04}
             variant: *pypy311_pp73
             manylinux: musllinux_1_2
-          - platform: musllinux
-            target: aarch64
-            runner: ubuntu-26.04
+          - cross: false
+            platform: {name: musllinux, target: aarch64, runner: ubuntu-26.04}
             variant: *pypy311_pp73
             manylinux: musllinux_1_2
-          - platform: musllinux
-            target: armv7
-            runner: ubuntu-26.04
+          - cross: false
+            platform: {name: musllinux, target: armv7, runner: ubuntu-26.04}
             variant: *pypy311_pp73
             manylinux: musllinux_1_2
 
           # Native PyPy 8 builds use the same interpreter for build and test.
-          - platform: linux
-            target: x86_64
-            runner: ubuntu-26.04
-            variant: &pypy311_pp80
-              tag: pypy311-pp80
-              name: "pypy3.11 (PyPy 8.0)"
-              interpreter: /opt/python/pp311-pypy311_pp80/bin/python
-              manylinux: '2_28'
-              test_in_container: true
-          - platform: linux
-            target: x86
-            runner: ubuntu-24.04
+          - cross: false
+            platform: {name: linux, target: x86_64, runner: ubuntu-26.04}
             variant: *pypy311_pp80
-          - platform: linux
-            target: aarch64
-            runner: ubuntu-24.04-arm
+          - cross: false
+            platform: {name: linux, target: x86, runner: ubuntu-24.04}
             variant: *pypy311_pp80
-          - platform: linux
-            target: x86_64
-            runner: ubuntu-26.04
-            variant: &pypy312_pp80
-              tag: pypy312-pp80
-              name: "pypy3.12 (PyPy 8.0)"
-              interpreter: /opt/python/pp312-pypy312_pp80/bin/python
-              manylinux: '2_28'
-              test_in_container: true
-          - platform: linux
-            target: x86
-            runner: ubuntu-24.04
+          - cross: false
+            platform: {name: linux, target: aarch64, runner: ubuntu-24.04-arm}
+            variant: *pypy311_pp80
+          - cross: false
+            platform: {name: linux, target: x86_64, runner: ubuntu-26.04}
             variant: *pypy312_pp80
-          - platform: linux
-            target: aarch64
-            runner: ubuntu-26.04-arm
+          - cross: false
+            platform: {name: linux, target: x86, runner: ubuntu-24.04}
             variant: *pypy312_pp80
-          - platform: linux
-            target: x86_64
-            runner: ubuntu-26.04
-            variant: &pypy312_pp81
-              tag: pypy312-pp81
-              name: "pypy3.12 (PyPy 8.1)"
-              interpreter: ./.pypy-pp81/bin/pypy3
-              manylinux: '2_28'
-              test_in_container: true
+          - cross: false
+            platform: {name: linux, target: aarch64, runner: ubuntu-26.04-arm}
+            variant: *pypy312_pp80
+          - cross: false
+            platform: {name: linux, target: x86_64, runner: ubuntu-26.04}
+            variant: *pypy312_pp81
             archive: linux64
             sha256: 19c877d8afcdf15bd7a05cb757ed7a8ad78a2f974cbbef942c3fc7b1c8586b99
-          - platform: linux
-            target: x86
-            runner: ubuntu-24.04
+          - cross: false
+            platform: {name: linux, target: x86, runner: ubuntu-24.04}
             variant: *pypy312_pp81
             archive: linux32
             sha256: ed9106da2db85832a7b8ddbf9d164178f4f5b2da1b909616b8641be3bf7e6b9b
-          - platform: linux
-            target: aarch64
-            runner: ubuntu-26.04-arm
+          - cross: false
+            platform: {name: linux, target: aarch64, runner: ubuntu-26.04-arm}
             variant: *pypy312_pp81
             archive: aarch64
             sha256: f1841c126cc6c55eac52832c59c54afd62960f8672fc7a25b872ee1756fdf5d7
     steps:
       - uses: actions/checkout@v7
       - name: Select the PyPy build and test image
-        if: ${{ matrix.variant.test_in_container }}
+        if: ${{ !matrix.cross && matrix.variant.test_in_container }}
         id: pypy-image
         env:
-          IMAGE: quay.io/pypa/manylinux_2_28_${{ matrix.target == 'x86' && 'i686' || matrix.target }}:latest
+          IMAGE: quay.io/pypa/manylinux_2_28_${{ matrix.platform.target == 'x86' && 'i686' || matrix.platform.target }}:latest
         run: |
           docker pull "$IMAGE"
           image_ref=$(docker image inspect --format '{{ index .RepoDigests 0 }}' "$IMAGE")
@@ -250,18 +245,46 @@ jobs:
           echo "$PYPY_SHA256  $archive" | sha256sum --check
           mkdir .pypy-pp81
           tar -xf "$archive" --strip-components=1 -C .pypy-pp81
+      - name: Configure the cross-build interpreter
+        if: ${{ matrix.cross }}
+        env:
+          WHEEL_ABI: ${{ matrix.variant.tag }}
+          EXTENSION_PLATFORM: ${{ matrix.platform.extension }}
+          TARGET: ${{ matrix.platform.target }}
+        run: |
+          abi=${WHEEL_ABI##*-}
+          minor=${WHEEL_ABI:4:3}
+          version="${minor:0:1}.${minor:1}"
+          case "$TARGET" in
+            armv7|x86) pointer_width=32 ;;
+            *) pointer_width=64 ;;
+          esac
+          cat > target-python.cfg <<EOF
+          implementation=PyPy
+          version=$version
+          abi_tag=$abi
+          target_abi=PyPy-gil_enabled-$version
+          shared=true
+          pointer_width=$pointer_width
+          EOF
+          if [[ -n "$EXTENSION_PLATFORM" ]]; then
+            echo "ext_suffix=.$WHEEL_ABI-$EXTENSION_PLATFORM.so" >> target-python.cfg
+          fi
       - name: Build wheels
         uses: PyO3/maturin-action@v1
         with:
-          target: ${{ matrix.target }}
-          args: --release --out dist -i ${{ matrix.variant.interpreter }}
+          target: ${{ matrix.platform.target }}
+          maturin-version: ${{ matrix.cross && 'v1.16.0' || '' }}
+          args: --release --out dist ${{ matrix.cross && '--locked' || format('-i {0}', matrix.variant.interpreter) }}
+          before-script-linux: ${{ matrix.cross && 'export PYO3_CONFIG_FILE="$PWD/target-python.cfg"' || '' }}
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
-          manylinux: ${{ matrix.manylinux || matrix.variant.manylinux || 'auto' }}
+          manylinux: ${{ matrix.platform.manylinux || matrix.manylinux || matrix.variant.manylinux || 'auto' }}
           container: ${{ steps.pypy-image.outputs.ref }}
       - name: Verify the PyPy wheel tags
         id: wheel
         env:
           WHEEL_ABI: ${{ matrix.variant.tag }}
+          EXTENSION_PLATFORM: ${{ matrix.cross && matrix.platform.extension || '' }}
         run: |
           expected_abi=${WHEEL_ABI/-/_}
           wheels=(dist/*.whl)
@@ -277,9 +300,12 @@ jobs:
               *) echo "::error::Unsupported PyPI platform tag '$tag' in ${wheels[0]}"; exit 1 ;;
             esac
           done
+          if [[ -n "$EXTENSION_PLATFORM" ]]; then
+            unzip -Z1 "${wheels[0]}" | grep -Fx "resvg_py/resvg_py.$WHEEL_ABI-$EXTENSION_PLATFORM.so"
+          fi
           echo "path=${wheels[0]}" >> "$GITHUB_OUTPUT"
       - name: Test the wheel in the build image
-        if: ${{ matrix.variant.test_in_container }}
+        if: ${{ !matrix.cross && matrix.variant.test_in_container }}
         env:
           PYPY_IMAGE: ${{ steps.pypy-image.outputs.ref }}
           PYPY_INTERPRETER: ${{ matrix.variant.interpreter }}
@@ -310,7 +336,8 @@ jobs:
       - name: Upload wheels
         uses: actions/upload-artifact@v7
         with:
-          name: wheels-${{ matrix.platform }}-${{ matrix.target }}-${{ matrix.variant.tag == 'pypy311-pp73' && 'pypy311' || matrix.variant.tag }}
+          # ARMv7 combinations without a matching runtime stay outside the wheels-* publish glob.
+          name: ${{ (matrix.platform.build_only || matrix.platform.build_only_abi == matrix.variant.tag) && 'build-only' || 'wheels' }}-${{ matrix.platform.name }}-${{ matrix.platform.target }}-${{ matrix.variant.tag == 'pypy311-pp73' && 'pypy311' || matrix.variant.tag }}
           path: ${{ steps.wheel.outputs.path }}
           if-no-files-found: error
 
