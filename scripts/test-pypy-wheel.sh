@@ -27,8 +27,8 @@ if [[ -n "$GENTOO_ARCH" ]]; then
     sha512sum -c SHA512SUMS
     tar -xf "$source" --strip-components=1
     tar -xOf "$gpkg" "$package/image.tar.xz" |
-      tar -xJO "image/usr/bin/pypy$python-c-$release" > pypy
-    chmod +x pypy
+      tar -xJO "image/usr/bin/pypy$python-c-$release" > pypy-target
+    chmod +x pypy-target
   )
   python -m pip download --only-binary=:all: --no-deps pip==25.3 -d "$runtime"
   image=alpine:3.23
@@ -57,7 +57,7 @@ else
     ln -s libncursesw.so.6 /usr/lib/libtinfow.so.6
   fi
   cd /runtime
-  interpreter=/runtime/pypy
+  interpreter=/runtime/pypy-target
   "$interpreter" -m sysconfig --generate-posix-vars
   cp "$(cat pybuilddir.txt)"/_sysconfigdata_*.py lib-python/3/
   set -- /runtime/pip-*.whl
