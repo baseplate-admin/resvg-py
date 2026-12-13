@@ -110,7 +110,7 @@ jobs:
           if-no-files-found: error
 
   pypy:
-    name: ${{ matrix.platform }} ${{ matrix.target }} ${{ matrix.name }}
+    name: ${{ matrix.platform }} ${{ matrix.target }} ${{ matrix.variant.name }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -120,152 +120,114 @@ jobs:
           - platform: linux
             target: x86_64
             runner: ubuntu-26.04
-            tag: pypy311-pp73
-            name: "pypy3.11"
-            interpreter: pypy3.11
+            variant: &pypy311_pp73
+              tag: pypy311-pp73
+              name: "pypy3.11"
+              interpreter: pypy3.11
             test_python: "pypy@3.11.15"
           - platform: linux
             target: x86
             runner: ubuntu-24.04
-            tag: pypy311-pp73
-            name: "pypy3.11"
-            interpreter: pypy3.11
+            variant: *pypy311_pp73
           - platform: linux
             target: aarch64
             runner: ubuntu-26.04
-            tag: pypy311-pp73
-            name: "pypy3.11"
-            interpreter: pypy3.11
+            variant: *pypy311_pp73
           - platform: linux
             target: armv7
             runner: ubuntu-26.04
-            tag: pypy311-pp73
-            name: "pypy3.11"
-            interpreter: pypy3.11
+            variant: *pypy311_pp73
           - platform: linux
             target: s390x
             runner: ubuntu-26.04
-            tag: pypy311-pp73
-            name: "pypy3.11"
-            interpreter: pypy3.11
+            variant: *pypy311_pp73
           - platform: linux
             target: ppc64le
             runner: ubuntu-26.04
-            tag: pypy311-pp73
-            name: "pypy3.11"
-            interpreter: pypy3.11
+            variant: *pypy311_pp73
           - platform: musllinux
             target: x86_64
             runner: ubuntu-26.04
-            tag: pypy311-pp73
-            name: "pypy3.11"
-            interpreter: pypy3.11
+            variant: *pypy311_pp73
             manylinux: musllinux_1_2
           - platform: musllinux
             target: x86
             runner: ubuntu-26.04
-            tag: pypy311-pp73
-            name: "pypy3.11"
-            interpreter: pypy3.11
+            variant: *pypy311_pp73
             manylinux: musllinux_1_2
           - platform: musllinux
             target: aarch64
             runner: ubuntu-26.04
-            tag: pypy311-pp73
-            name: "pypy3.11"
-            interpreter: pypy3.11
+            variant: *pypy311_pp73
             manylinux: musllinux_1_2
           - platform: musllinux
             target: armv7
             runner: ubuntu-26.04
-            tag: pypy311-pp73
-            name: "pypy3.11"
-            interpreter: pypy3.11
+            variant: *pypy311_pp73
             manylinux: musllinux_1_2
 
           # PyPy 8 wheels are tested with the interpreter and image used to build them.
           - platform: linux
             target: x86_64
             runner: ubuntu-26.04
-            tag: pypy311-pp80
-            name: "pypy3.11 (PyPy 8.0)"
-            interpreter: /opt/python/pp311-pypy311_pp80/bin/python
-            manylinux: '2_28'
-            test_in_container: true
+            variant: &pypy311_pp80
+              tag: pypy311-pp80
+              name: "pypy3.11 (PyPy 8.0)"
+              interpreter: /opt/python/pp311-pypy311_pp80/bin/python
+              manylinux: '2_28'
+              test_in_container: true
           - platform: linux
             target: x86
             runner: ubuntu-24.04
-            tag: pypy311-pp80
-            name: "pypy3.11 (PyPy 8.0)"
-            interpreter: /opt/python/pp311-pypy311_pp80/bin/python
-            manylinux: '2_28'
-            test_in_container: true
+            variant: *pypy311_pp80
           - platform: linux
             target: aarch64
             runner: ubuntu-24.04-arm
-            tag: pypy311-pp80
-            name: "pypy3.11 (PyPy 8.0)"
-            interpreter: /opt/python/pp311-pypy311_pp80/bin/python
-            manylinux: '2_28'
-            test_in_container: true
+            variant: *pypy311_pp80
           - platform: linux
             target: x86_64
             runner: ubuntu-26.04
-            tag: pypy312-pp80
-            name: "pypy3.12 (PyPy 8.0)"
-            interpreter: /opt/python/pp312-pypy312_pp80/bin/python
-            manylinux: '2_28'
-            test_in_container: true
+            variant: &pypy312_pp80
+              tag: pypy312-pp80
+              name: "pypy3.12 (PyPy 8.0)"
+              interpreter: /opt/python/pp312-pypy312_pp80/bin/python
+              manylinux: '2_28'
+              test_in_container: true
           - platform: linux
             target: x86
             runner: ubuntu-24.04
-            tag: pypy312-pp80
-            name: "pypy3.12 (PyPy 8.0)"
-            interpreter: /opt/python/pp312-pypy312_pp80/bin/python
-            manylinux: '2_28'
-            test_in_container: true
+            variant: *pypy312_pp80
           - platform: linux
             target: aarch64
             runner: ubuntu-26.04-arm
-            tag: pypy312-pp80
-            name: "pypy3.12 (PyPy 8.0)"
-            interpreter: /opt/python/pp312-pypy312_pp80/bin/python
-            manylinux: '2_28'
-            test_in_container: true
+            variant: *pypy312_pp80
           - platform: linux
             target: x86_64
             runner: ubuntu-26.04
-            tag: pypy312-pp81
-            name: "pypy3.12 (PyPy 8.1)"
-            interpreter: ./.pypy-pp81/bin/pypy3
+            variant: &pypy312_pp81
+              tag: pypy312-pp81
+              name: "pypy3.12 (PyPy 8.1)"
+              interpreter: ./.pypy-pp81/bin/pypy3
+              manylinux: '2_28'
+              test_in_container: true
             archive: linux64
             sha256: 19c877d8afcdf15bd7a05cb757ed7a8ad78a2f974cbbef942c3fc7b1c8586b99
-            manylinux: '2_28'
-            test_in_container: true
           - platform: linux
             target: x86
             runner: ubuntu-24.04
-            tag: pypy312-pp81
-            name: "pypy3.12 (PyPy 8.1)"
-            interpreter: ./.pypy-pp81/bin/pypy3
+            variant: *pypy312_pp81
             archive: linux32
             sha256: ed9106da2db85832a7b8ddbf9d164178f4f5b2da1b909616b8641be3bf7e6b9b
-            manylinux: '2_28'
-            test_in_container: true
           - platform: linux
             target: aarch64
             runner: ubuntu-26.04-arm
-            tag: pypy312-pp81
-            name: "pypy3.12 (PyPy 8.1)"
-            interpreter: ./.pypy-pp81/bin/pypy3
+            variant: *pypy312_pp81
             archive: aarch64
             sha256: f1841c126cc6c55eac52832c59c54afd62960f8672fc7a25b872ee1756fdf5d7
-            manylinux: '2_28'
-            test_in_container: true
     steps:
       - uses: actions/checkout@v7
       - name: Select the PyPy build and test image
-        if: ${{ matrix.test_in_container }}
+        if: ${{ matrix.variant.test_in_container }}
         id: pypy-image
         env:
           IMAGE: quay.io/pypa/manylinux_2_28_${{ matrix.target == 'x86' && 'i686' || matrix.target }}:latest
@@ -289,14 +251,14 @@ jobs:
         uses: PyO3/maturin-action@v1
         with:
           target: ${{ matrix.target }}
-          args: --release --out dist -i ${{ matrix.interpreter }}
+          args: --release --out dist -i ${{ matrix.variant.interpreter }}
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
-          manylinux: ${{ matrix.manylinux || 'auto' }}
+          manylinux: ${{ matrix.manylinux || matrix.variant.manylinux || 'auto' }}
           container: ${{ steps.pypy-image.outputs.ref }}
       - name: Verify the PyPy wheel tag
         id: wheel
         env:
-          WHEEL_ABI: ${{ matrix.tag }}
+          WHEEL_ABI: ${{ matrix.variant.tag }}
         run: |
           expected_abi=${WHEEL_ABI/-/_}
           wheels=(dist/*.whl)
@@ -305,10 +267,10 @@ jobs:
           [[ ${wheels[0]} == *-"${expected_abi}"-*.whl ]]
           echo "path=${wheels[0]}" >> "$GITHUB_OUTPUT"
       - name: Test the wheel in the build image
-        if: ${{ matrix.test_in_container }}
+        if: ${{ matrix.variant.test_in_container }}
         env:
           PYPY_IMAGE: ${{ steps.pypy-image.outputs.ref }}
-          PYPY_INTERPRETER: ${{ matrix.interpreter }}
+          PYPY_INTERPRETER: ${{ matrix.variant.interpreter }}
           WHEEL: ${{ steps.wheel.outputs.path }}
         run: |
           docker run --rm -e PYPY_INTERPRETER -e WHEEL -v "$PWD:/io" -w /io "$PYPY_IMAGE" bash -euxo pipefail -c '
@@ -336,7 +298,7 @@ jobs:
       - name: Upload wheels
         uses: actions/upload-artifact@v7
         with:
-          name: wheels-${{ matrix.platform }}-${{ matrix.target }}-${{ matrix.tag == 'pypy311-pp73' && 'pypy311' || matrix.tag }}
+          name: wheels-${{ matrix.platform }}-${{ matrix.target }}-${{ matrix.variant.tag == 'pypy311-pp73' && 'pypy311' || matrix.variant.tag }}
           path: ${{ steps.wheel.outputs.path }}
           if-no-files-found: error
 
