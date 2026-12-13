@@ -32,7 +32,7 @@ if [[ -n "$GENTOO_ARCH" ]]; then
   )
   python -m pip download --only-binary=:all: --no-deps pip==25.3 -d "$runtime"
   image=alpine:3.23
-  mounts=(-v "$runtime:/runtime")
+  mounts=(-v "$runtime:/runtime:ro")
 else
   image=debian:trixie-slim
   mounts=()
@@ -56,8 +56,9 @@ else
   if [ ! -e /usr/lib/libtinfow.so.6 ]; then
     ln -s libncursesw.so.6 /usr/lib/libtinfow.so.6
   fi
-  cd /runtime
-  interpreter=/runtime/pypy-target
+  cp -R /runtime /tmp/pypy-runtime
+  cd /tmp/pypy-runtime
+  interpreter=/tmp/pypy-runtime/pypy-target
   "$interpreter" -m sysconfig --generate-posix-vars
   cp "$(cat pybuilddir.txt)"/_sysconfigdata_*.py lib-python/3/
   set -- /runtime/pip-*.whl
