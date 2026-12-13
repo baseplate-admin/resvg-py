@@ -8,7 +8,7 @@
 # The abi3 floor is the `abi3-py310` Cargo feature, not the build interpreter, which is why the abi3
 # leg builds with 3.14: Windows on ARM has no CPython before 3.11.
 # The PyPy matrix lists Python version, PyPy ABI and platform separately from CPython.
-# PyPy 8 uses manylinux_2_28, the glibc floor of the upstream binaries.
+# Builds using official PyPy 8 binaries use manylinux_2_28 for their glibc floor.
 #
 # One interpreter per job, never `--find-interpreter`: under abi3 every interpreter emits the same
 # wheel filename, and same-named wheels merged across artifacts can concatenate into a ZIP PyPI
@@ -379,16 +379,25 @@ jobs:
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
           manylinux: ${{ matrix.manylinux || matrix.variant.manylinux || 'auto' }}
           container: ${{ steps.pypy-image.outputs.ref }}
-      - name: Verify the PyPy wheel tag
+      - name: Verify the PyPy wheel tags
         id: wheel
         env:
           WHEEL_ABI: ${{ matrix.variant.tag }}
         run: |
           expected_abi=${WHEEL_ABI/-/_}
           wheels=(dist/*.whl)
-          test "${#wheels[@]}" -eq 1
-          test -f "${wheels[0]}"
-          [[ ${wheels[0]} == *-"${expected_abi}"-*.whl ]]
+          if [[ ${#wheels[@]} -ne 1 || ! -f ${wheels[0]} || ${wheels[0]} != *-"${expected_abi}"-*.whl ]]; then
+            echo "::error::Expected one wheel with ABI '$expected_abi', found: ${wheels[*]}"
+            exit 1
+          fi
+          platform=${wheels[0]##*-}
+          IFS=. read -r -a platform_tags <<< "${platform%.whl}"
+          for tag in "${platform_tags[@]}"; do
+            case "$tag" in
+              manylinux*|musllinux_*) ;;
+              *) echo "::error::Unsupported PyPI platform tag '$tag' in ${wheels[0]}"; exit 1 ;;
+            esac
+          done
           echo "path=${wheels[0]}" >> "$GITHUB_OUTPUT"
       - name: Test the wheel in the build image
         if: ${{ matrix.variant.test_in_container && !matrix.runtime_platform }}
@@ -594,7 +603,7 @@ jobs:
   # target interpreters prove the emitted tags and runtime compatibility on each desktop platform.
   wheel-coverage-linux:
     name: wheel coverage (linux x86_64 target runtimes)
-    needs: [linux]
+    needs: [linux, pypy]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -620,6 +629,20 @@ jobs:
             uv run --no-sync pytest -v -x -rs
             echo "::endgroup::"
           done
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: wheels-linux-x86_64-pypy312-{pp80,pp81}
+          path: pypy-wheels
+          merge-multiple: true
+      - name: Test uv wheel selection on PyPy 8.1
+        run: |
+          # Both ABIs have used Python 3.12.15. Check the ABI of the managed runtime.
+          uv venv --managed-python --python pypy@3.12.15 .venv-pp81
+          .venv-pp81/bin/python -c 'import sysconfig; assert sysconfig.get_config_var("SOABI").startswith("pypy312-pp81-")'
+          test -f pypy-wheels/*-pypy312_pp80-*.whl
+          test -f pypy-wheels/*-pypy312_pp81-*.whl
+          uv pip install --python .venv-pp81/bin/python --only-binary :all: --no-index --find-links pypy-wheels resvg_py
+          .venv-pp81/bin/python -c 'import resvg_py'
 
   wheel-coverage-windows:
     name: wheel coverage (windows x64 target runtimes)
