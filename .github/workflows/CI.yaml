@@ -284,21 +284,32 @@ jobs:
         id: wheel
         env:
           WHEEL_ABI: ${{ matrix.variant.tag }}
+          TARGET: ${{ matrix.platform.target }}
+          PLATFORM_FAMILY: ${{ matrix.platform.name == 'musllinux' && 'musllinux' || 'manylinux' }}
           EXTENSION_PLATFORM: ${{ matrix.cross && matrix.platform.extension || '' }}
         run: |
-          expected_abi=${WHEEL_ABI/-/_}
+          expected_tags=pp${WHEEL_ABI:4:3}-${WHEEL_ABI/-/_}
           wheels=(dist/*.whl)
-          if [[ ${#wheels[@]} -ne 1 || ! -f ${wheels[0]} || ${wheels[0]} != *-"${expected_abi}"-*.whl ]]; then
-            echo "::error::Expected one wheel with ABI '$expected_abi', found: ${wheels[*]}"
+          if [[ ${#wheels[@]} -ne 1 || ! -f ${wheels[0]} || ${wheels[0]} != *-"${expected_tags}"-*.whl ]]; then
+            echo "::error::Expected one wheel with Python/ABI tags '$expected_tags', found: ${wheels[*]}"
             exit 1
           fi
+          case "$TARGET" in
+            x86) arch=i686 ;;
+            armv7) arch=armv7l ;;
+            *) arch=$TARGET ;;
+          esac
+          case "$PLATFORM_FAMILY" in
+            manylinux) policy='manylinux(1|2010|2014|_[0-9]+_[0-9]+)' ;;
+            musllinux) policy='musllinux_[0-9]+_[0-9]+' ;;
+          esac
           platform=${wheels[0]##*-}
           IFS=. read -r -a platform_tags <<< "${platform%.whl}"
           for tag in "${platform_tags[@]}"; do
-            case "$tag" in
-              manylinux*|musllinux_*) ;;
-              *) echo "::error::Unsupported PyPI platform tag '$tag' in ${wheels[0]}"; exit 1 ;;
-            esac
+            if [[ ! $tag =~ ^${policy}_${arch}$ ]]; then
+              echo "::error::Expected $PLATFORM_FAMILY for $arch, found '$tag' in ${wheels[0]}"
+              exit 1
+            fi
           done
           if [[ -n "$EXTENSION_PLATFORM" ]]; then
             unzip -Z1 "${wheels[0]}" | grep -Fx "resvg_py/resvg_py.$WHEEL_ABI-$EXTENSION_PLATFORM.so"
