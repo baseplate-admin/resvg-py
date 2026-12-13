@@ -166,7 +166,7 @@ jobs:
             variant: *pypy311_pp73
             manylinux: musllinux_1_2
 
-          # PyPy 8 wheels are tested with the interpreter and image used to build them.
+          # Native PyPy 8 builds use the same interpreter for build and test.
           - platform: linux
             target: x86_64
             runner: ubuntu-26.04
@@ -224,10 +224,109 @@ jobs:
             variant: *pypy312_pp81
             archive: aarch64
             sha256: f1841c126cc6c55eac52832c59c54afd62960f8672fc7a25b872ee1756fdf5d7
+
+          # Distro runtimes cover targets without official PyPy 8 binaries.
+          # Keep Python 3.12 / pp80 on its existing targets during the pp81 transition.
+          - platform: linux
+            target: armv7
+            runner: ubuntu-24.04
+            variant: *pypy311_pp80
+            runtime_platform: linux/arm/v7
+            extension_platform: arm-linux-gnueabihf
+            manylinux: auto
+            debian_snapshot: 20261101T000000Z
+          - platform: linux
+            target: armv7
+            runner: ubuntu-24.04
+            variant: *pypy312_pp81
+            runtime_platform: linux/arm/v7
+            extension_platform: arm-linux-gnueabihf
+            manylinux: auto
+            debian_snapshot: 20261213T000000Z
+          - platform: linux
+            target: ppc64le
+            runner: ubuntu-24.04
+            variant: *pypy311_pp80
+            runtime_platform: linux/ppc64le
+            extension_platform: powerpc64le-linux-gnu
+            manylinux: auto
+            debian_snapshot: 20261101T000000Z
+          - platform: linux
+            target: ppc64le
+            runner: ubuntu-24.04
+            variant: *pypy312_pp81
+            runtime_platform: linux/ppc64le
+            extension_platform: powerpc64le-linux-gnu
+            manylinux: auto
+            debian_snapshot: 20261213T000000Z
+          - platform: linux
+            target: s390x
+            runner: ubuntu-24.04
+            variant: *pypy311_pp80
+            runtime_platform: linux/s390x
+            extension_platform: s390x-linux-gnu
+            manylinux: auto
+            debian_snapshot: 20261101T000000Z
+          - platform: linux
+            target: s390x
+            runner: ubuntu-24.04
+            variant: *pypy312_pp81
+            runtime_platform: linux/s390x
+            extension_platform: s390x-linux-gnu
+            manylinux: auto
+            debian_snapshot: 20261213T000000Z
+          - platform: musllinux
+            target: x86_64
+            runner: ubuntu-24.04
+            variant: *pypy311_pp80
+            runtime_platform: linux/amd64
+            extension_platform: x86_64-linux-gnu
+            manylinux: musllinux_1_2
+            gentoo_arch: amd64
+          - platform: musllinux
+            target: x86_64
+            runner: ubuntu-24.04
+            variant: *pypy312_pp81
+            runtime_platform: linux/amd64
+            extension_platform: x86_64-linux-gnu
+            manylinux: musllinux_1_2
+            gentoo_arch: amd64
+          - platform: musllinux
+            target: x86
+            runner: ubuntu-24.04
+            variant: *pypy311_pp80
+            runtime_platform: linux/386
+            extension_platform: i386-linux-gnu
+            manylinux: musllinux_1_2
+            gentoo_arch: x86
+          - platform: musllinux
+            target: x86
+            runner: ubuntu-24.04
+            variant: *pypy312_pp81
+            runtime_platform: linux/386
+            extension_platform: i386-linux-gnu
+            manylinux: musllinux_1_2
+            gentoo_arch: x86
+          - platform: musllinux
+            target: aarch64
+            runner: ubuntu-24.04-arm
+            variant: *pypy311_pp80
+            runtime_platform: linux/arm64
+            extension_platform: aarch64-linux-gnu
+            manylinux: musllinux_1_2
+            gentoo_arch: arm64
+          - platform: musllinux
+            target: aarch64
+            runner: ubuntu-24.04-arm
+            variant: *pypy312_pp81
+            runtime_platform: linux/arm64
+            extension_platform: aarch64-linux-gnu
+            manylinux: musllinux_1_2
+            gentoo_arch: arm64
     steps:
       - uses: actions/checkout@v7
       - name: Select the PyPy build and test image
-        if: ${{ matrix.variant.test_in_container }}
+        if: ${{ matrix.variant.test_in_container && !matrix.runtime_platform }}
         id: pypy-image
         env:
           IMAGE: quay.io/pypa/manylinux_2_28_${{ matrix.target == 'x86' && 'i686' || matrix.target }}:latest
@@ -247,11 +346,36 @@ jobs:
           echo "$PYPY_SHA256  $archive" | sha256sum --check
           mkdir .pypy-pp81
           tar -xf "$archive" --strip-components=1 -C .pypy-pp81
+      - name: Configure the cross-build interpreter
+        if: ${{ matrix.runtime_platform }}
+        env:
+          WHEEL_ABI: ${{ matrix.variant.tag }}
+          EXTENSION_PLATFORM: ${{ matrix.extension_platform }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          abi=${WHEEL_ABI##*-}
+          minor=${WHEEL_ABI:4:3}
+          version="${minor:0:1}.${minor:1}"
+          case "$TARGET" in
+            armv7|x86) pointer_width=32 ;;
+            *) pointer_width=64 ;;
+          esac
+          cat > target-python.cfg <<EOF
+          implementation=PyPy
+          version=$version
+          abi_tag=$abi
+          target_abi=PyPy-gil_enabled-$version
+          shared=true
+          pointer_width=$pointer_width
+          ext_suffix=.$WHEEL_ABI-$EXTENSION_PLATFORM.so
+          EOF
       - name: Build wheels
         uses: PyO3/maturin-action@v1
         with:
           target: ${{ matrix.target }}
-          args: --release --out dist -i ${{ matrix.variant.interpreter }}
+          maturin-version: ${{ matrix.runtime_platform && 'v1.16.0' || '' }}
+          args: --release --out dist ${{ matrix.runtime_platform && '--locked' || format('-i {0}', matrix.variant.interpreter) }}
+          before-script-linux: ${{ matrix.runtime_platform && 'export PYO3_CONFIG_FILE="$PWD/target-python.cfg"' || '' }}
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
           manylinux: ${{ matrix.manylinux || matrix.variant.manylinux || 'auto' }}
           container: ${{ steps.pypy-image.outputs.ref }}
@@ -267,7 +391,7 @@ jobs:
           [[ ${wheels[0]} == *-"${expected_abi}"-*.whl ]]
           echo "path=${wheels[0]}" >> "$GITHUB_OUTPUT"
       - name: Test the wheel in the build image
-        if: ${{ matrix.variant.test_in_container }}
+        if: ${{ matrix.variant.test_in_container && !matrix.runtime_platform }}
         env:
           PYPY_IMAGE: ${{ steps.pypy-image.outputs.ref }}
           PYPY_INTERPRETER: ${{ matrix.variant.interpreter }}
@@ -295,6 +419,18 @@ jobs:
           uv sync --only-group test --python "$PYPY_VERSION"
           uv pip install --only-binary :all: --no-index "$WHEEL"
           uv run --no-sync pytest -v -x -rs
+      - uses: docker/setup-qemu-action@v3
+        if: ${{ matrix.debian_snapshot }}
+      - name: Test the wheel on the target runtime
+        if: ${{ matrix.runtime_platform }}
+        env:
+          WHEEL: ${{ steps.wheel.outputs.path }}
+          WHEEL_ABI: ${{ matrix.variant.tag }}
+          EXTENSION_PLATFORM: ${{ matrix.extension_platform }}
+          PLATFORM: ${{ matrix.runtime_platform }}
+          DEBIAN_SNAPSHOT: ${{ matrix.debian_snapshot }}
+          GENTOO_ARCH: ${{ matrix.gentoo_arch }}
+        run: bash scripts/test-pypy-wheel.sh
       - name: Upload wheels
         uses: actions/upload-artifact@v7
         with:
