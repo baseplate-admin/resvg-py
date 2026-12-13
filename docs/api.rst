@@ -140,6 +140,12 @@ Parameter reference
      - ``list[bytes] | None``
      - ``None``
      - Font contents (TrueType or OpenType) loaded from memory.
+   * - ``max_depth``
+     - ``int``
+     - ``1024``
+     - Maximum SVG nesting depth during parsing, from 0 to ``2**32 - 1``.
+       If the main SVG exceeds the limit, parsing raises :py:exc:`ValueError`.
+       Increasing the limit can increase stack usage.
 
 Rendering policies
 ~~~~~~~~~~~~~~~~~~

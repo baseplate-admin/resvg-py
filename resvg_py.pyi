@@ -34,4 +34,5 @@ def svg_to_bytes(
     ] = "optimize_legibility",
     image_rendering: Literal["optimize_quality", "optimize_speed"] = "optimize_quality",
     font_data: list[bytes] | None = None,
+    max_depth: int = 1024,
 ) -> bytes: ...
