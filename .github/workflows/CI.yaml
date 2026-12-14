@@ -112,6 +112,8 @@ jobs:
   pypy:
     name: ${{ matrix.platform.name }} ${{ matrix.platform.target }} ${{ matrix.variant.name }}
     runs-on: ${{ matrix.platform.runner }}
+    env:
+      PYPY_IMAGE: ${{ matrix.variant.test_in_container && format('quay.io/pypa/manylinux_2_28_{0}:latest', matrix.platform.target == 'x86' && 'i686' || matrix.platform.target) || '' }}
     defaults:
       run:
         shell: bash
@@ -185,15 +187,6 @@ jobs:
             variant: *pypy312_pp81
     steps:
       - uses: actions/checkout@v7
-      - name: Select the PyPy build and test image
-        if: ${{ matrix.variant.test_in_container }}
-        id: pypy-image
-        env:
-          IMAGE: quay.io/pypa/manylinux_2_28_${{ matrix.platform.target == 'x86' && 'i686' || matrix.platform.target }}:latest
-        run: |
-          docker pull "$IMAGE"
-          image_ref=$(docker image inspect --format '{{ index .RepoDigests 0 }}' "$IMAGE")
-          echo "ref=$image_ref" >> "$GITHUB_OUTPUT"
       - name: Build wheels
         uses: PyO3/maturin-action@v1
         with:
@@ -201,7 +194,7 @@ jobs:
           args: --release --out dist -i ${{ matrix.variant.interpreter }}
           sccache: ${{ !startsWith(github.ref, 'refs/tags/') }}
           manylinux: ${{ matrix.manylinux || matrix.variant.manylinux || 'auto' }}
-          container: ${{ steps.pypy-image.outputs.ref }}
+          container: ${{ env.PYPY_IMAGE }}
       - name: Verify the PyPy wheel tags
         id: wheel
         env:
@@ -236,15 +229,12 @@ jobs:
       - name: Test the wheel in the build image
         if: ${{ matrix.variant.test_in_container }}
         env:
-          PYPY_IMAGE: ${{ steps.pypy-image.outputs.ref }}
           PYPY_INTERPRETER: ${{ matrix.variant.interpreter }}
           WHEEL: ${{ steps.wheel.outputs.path }}
         run: |
-          docker run --rm -e PYPY_INTERPRETER -e WHEEL -v "$PWD:/io" -w /io "$PYPY_IMAGE" bash -euxo pipefail -c '
+          docker run --rm --pull=never -e PYPY_INTERPRETER -e WHEEL -v "$PWD:/io" -w /io "$PYPY_IMAGE" bash -euxo pipefail -c '
             "$PYPY_INTERPRETER" -m venv /tmp/wheel-test
             /tmp/wheel-test/bin/python -m pip install --only-binary :all: --no-index "$WHEEL"
-            # Keep dependency-group support independent of the pip bundled with the image.
-            /tmp/wheel-test/bin/python -m pip install pip==25.3
             /tmp/wheel-test/bin/python -m pip install --group test
             /tmp/wheel-test/bin/python -m pytest -v -x -rs
           '
