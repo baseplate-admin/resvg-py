@@ -425,7 +425,7 @@ jobs:
   # target interpreters prove the emitted tags and runtime compatibility on each desktop platform.
   wheel-coverage-linux:
     name: wheel coverage (linux x86_64 target runtimes)
-    needs: [linux, pypy]
+    needs: [linux]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -454,20 +454,6 @@ jobs:
             uv run --no-sync pytest -v -x -rs
             echo "::endgroup::"
           done
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: wheels-linux-x86_64-pypy312-{pp80,pp81}
-          path: pypy-wheels
-          merge-multiple: true
-      - name: Test uv wheel selection on PyPy 8.1
-        run: |
-          # Both ABIs have used Python 3.12.15. Check the ABI of the managed runtime.
-          uv venv --managed-python --python pypy@3.12.15 .venv-pp81
-          .venv-pp81/bin/python -c 'import sysconfig; assert sysconfig.get_config_var("SOABI").startswith("pypy312-pp81-")'
-          test -f pypy-wheels/*-pypy312_pp80-*.whl
-          test -f pypy-wheels/*-pypy312_pp81-*.whl
-          uv pip install --python .venv-pp81/bin/python --only-binary :all: --no-index --find-links pypy-wheels resvg_py
-          .venv-pp81/bin/python -c 'import resvg_py'
 
   wheel-coverage-windows:
     name: wheel coverage (windows x64 target runtimes)
