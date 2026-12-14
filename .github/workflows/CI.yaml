@@ -202,29 +202,22 @@ jobs:
           TARGET: ${{ matrix.platform.target }}
           PLATFORM_FAMILY: ${{ matrix.platform.name == 'musllinux' && 'musllinux' || 'manylinux' }}
         run: |
-          expected_tags=pp${WHEEL_ABI:4:3}-${WHEEL_ABI/-/_}
-          wheels=(dist/*.whl)
-          if [[ ${#wheels[@]} -ne 1 || ! -f ${wheels[0]} || ${wheels[0]} != *-"${expected_tags}"-*.whl ]]; then
-            echo "::error::Expected one wheel with Python/ABI tags '$expected_tags', found: ${wheels[*]}"
-            exit 1
-          fi
           case "$TARGET" in
-            x86) arch=i686 ;;
-            armv7) arch=armv7l ;;
-            *) arch=$TARGET ;;
+            x86) TARGET=i686 ;;
+            armv7) TARGET=armv7l ;;
           esac
           case "$PLATFORM_FAMILY" in
             manylinux) policy='manylinux(1|2010|2014|_[0-9]+_[0-9]+)' ;;
             musllinux) policy='musllinux_[0-9]+_[0-9]+' ;;
           esac
-          platform=${wheels[0]##*-}
-          IFS=. read -r -a platform_tags <<< "${platform%.whl}"
-          for tag in "${platform_tags[@]}"; do
-            if [[ ! $tag =~ ^${policy}_${arch}$ ]]; then
-              echo "::error::Expected $PLATFORM_FAMILY for $arch, found '$tag' in ${wheels[0]}"
-              exit 1
-            fi
-          done
+          expected_tags=pp${WHEEL_ABI:4:3}-${WHEEL_ABI/-/_}
+          platform_tag="${policy}_${TARGET}"
+          wheel_pattern="^.+-${expected_tags}-${platform_tag}(\.${platform_tag})*\.whl$"
+          wheels=(dist/*.whl)
+          if [[ ${#wheels[@]} -ne 1 || ! -f ${wheels[0]} || ! ${wheels[0]} =~ $wheel_pattern ]]; then
+            echo "::error::Expected one $expected_tags wheel for $PLATFORM_FAMILY $TARGET, found: ${wheels[*]}"
+            exit 1
+          fi
           echo "path=${wheels[0]}" >> "$GITHUB_OUTPUT"
       - name: Test the wheel in the build image
         if: ${{ matrix.variant.test_in_container }}
