@@ -1,11 +1,13 @@
 import base64
 import json
 import os
+import subprocess
 import sys
-
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 import pytest
+
 import resvg_py
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -112,3 +114,47 @@ def test_font_cache_consistency():
     first = resvg_py.svg_to_bytes(svg_path=path, skip_system_fonts=True, font_dirs=[font])
     second = resvg_py.svg_to_bytes(svg_path=path, skip_system_fonts=True, font_dirs=[font])
     assert first == second
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Uses Linux fontconfig aliases")
+def test_linux_generic_fontconfig_fallback(tmp_path):
+    font_dir = BASE_DIR / "font_dir"
+    config = tmp_path / "fonts.conf"
+    aliases = "".join(
+        f"<alias><family>{family}</family><prefer><family>Kokoro</family></prefer></alias>"
+        for family in ("serif", "sans-serif", "monospace", "cursive", "fantasy")
+    )
+    config.write_text(
+        f"<fontconfig><dir>{escape(str(font_dir))}</dir>{aliases}</fontconfig>",
+        encoding="utf-8",
+    )
+
+    # The system font database is cached for the lifetime of the process.
+    script = """
+import resvg_py
+import sys
+
+svg = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">{}</svg>'
+
+def render(family=None, **options):
+    attribute = f' font-family="{family}"' if family is not None else ''
+    text = f'<text x="1" y="18" font-size="16"{attribute}>A</text>'
+    return resvg_py.svg_to_bytes(svg_string=svg.format(text), **options)
+
+blank = resvg_py.svg_to_bytes(svg_string=svg.format(""))
+expected = render("Kokoro")
+assert expected != blank
+for family in (None, "serif", "sans-serif", "monospace", "cursive", "fantasy"):
+    assert render(family) == expected, family
+
+missing = "A family absent from the test font database"
+assert render("sans-serif", sans_serif_family=missing, serif_family=missing) == blank
+private_fonts = {"skip_system_fonts": True, "font_dirs": [sys.argv[1]]}
+assert render("Kokoro", **private_fonts) == expected
+assert render("sans-serif", **private_fonts) == blank
+"""
+    subprocess.run(
+        [sys.executable, "-c", script, str(font_dir)],
+        env={**os.environ, "FONTCONFIG_FILE": str(config)},
+        check=True,
+    )

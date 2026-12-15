@@ -53,6 +53,12 @@ Default fonts per OS
          * - Monospace (``monospace_family``)
            - `Liberation Mono <https://en.wikipedia.org/wiki/Liberation_fonts>`_
 
+On Linux, an explicit family override takes precedence over the defaults in
+the table. With system fonts enabled, if a listed family is unavailable,
+``resvg_py`` keeps the generic mapping from the system font database instead.
+Text without a family also falls back to the mapped serif family when the
+default font is unavailable.
+
 .. note::
 
    On platforms outside Windows, macOS, and Linux, CSS generic names
