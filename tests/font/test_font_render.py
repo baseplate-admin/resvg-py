@@ -1,7 +1,6 @@
 import base64
 import json
 import os
-import subprocess
 import sys
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -116,8 +115,13 @@ def test_font_cache_consistency():
     assert first == second
 
 
-@pytest.mark.skipif(sys.platform != "linux", reason="Uses Linux fontconfig aliases")
+@pytest.mark.skipif(
+    sys.platform != "linux" or hasattr(sys, "getandroidapilevel"),
+    reason="Uses Linux fontconfig aliases",
+)
 def test_linux_generic_fontconfig_fallback(tmp_path):
+    import subprocess
+
     font_dir = BASE_DIR / "font_dir"
     config = tmp_path / "fonts.conf"
     aliases = "".join(
@@ -131,8 +135,9 @@ def test_linux_generic_fontconfig_fallback(tmp_path):
 
     # The system font database is cached for the lifetime of the process.
     script = """
-import resvg_py
 import sys
+
+import resvg_py
 
 svg = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">{}</svg>'
 
@@ -144,10 +149,14 @@ def render(family=None, **options):
 blank = resvg_py.svg_to_bytes(svg_string=svg.format(""))
 expected = render("Kokoro")
 assert expected != blank
-for family in (None, "serif", "sans-serif", "monospace", "cursive", "fantasy"):
-    assert render(family) == expected, family
+assert render() == expected
+assert render("serif") == expected
 
+# Each assertion must use its own mapping because usvg also tries serif.
 missing = "A family absent from the test font database"
+for family in ("sans-serif", "monospace", "cursive", "fantasy"):
+    assert render(family, serif_family=missing) == expected, family
+
 assert render("sans-serif", sans_serif_family=missing, serif_family=missing) == blank
 private_fonts = {"skip_system_fonts": True, "font_dirs": [sys.argv[1]]}
 assert render("Kokoro", **private_fonts) == expected

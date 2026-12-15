@@ -55,9 +55,12 @@ Default fonts per OS
 
 On Linux, an explicit family override takes precedence over the defaults in
 the table. With system fonts enabled, if a listed family is unavailable,
-``resvg_py`` keeps the generic mapping from the system font database instead.
-Text without a family also falls back to the mapped serif family when the
-default font is unavailable.
+``resvg_py`` keeps the generic mapping loaded by ``fontdb``. Text without a
+family also tries the serif mapping when its default font is unavailable.
+
+``fontdb`` keeps one family per generic mapping. If that family is unavailable,
+text can still be blank even when ``fc-match`` finds a later candidate. An
+explicit family override can select an available font in that case.
 
 .. note::
 

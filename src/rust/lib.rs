@@ -23,26 +23,40 @@ fn get_system_fontdb() -> &'static fontdb::Database {
     })
 }
 
+struct FontFamilies {
+    serif: &'static str,
+    sans_serif: &'static str,
+    cursive: &'static str,
+    fantasy: &'static str,
+    monospace: &'static str,
+}
+
 #[cfg(any(target_os = "windows", target_os = "macos"))]
-const DEFAULT_FONT_FAMILIES: [&str; 5] = [
-    "Times New Roman",
-    "Arial",
-    "Comic Sans MS",
-    "Impact",
-    "Courier New",
-];
+const DEFAULT_FONT_FAMILIES: FontFamilies = FontFamilies {
+    serif: "Times New Roman",
+    sans_serif: "Arial",
+    cursive: "Comic Sans MS",
+    fantasy: "Impact",
+    monospace: "Courier New",
+};
 
 #[cfg(target_os = "linux")]
-const DEFAULT_FONT_FAMILIES: [&str; 5] = [
-    "Liberation Serif",
-    "Liberation Sans",
-    "Comic Neue",
-    "Anton",
-    "Liberation Mono",
-];
+const DEFAULT_FONT_FAMILIES: FontFamilies = FontFamilies {
+    serif: "Liberation Serif",
+    sans_serif: "Liberation Sans",
+    cursive: "Comic Neue",
+    fantasy: "Anton",
+    monospace: "Liberation Mono",
+};
 
 #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-const DEFAULT_FONT_FAMILIES: [&str; 5] = ["serif", "sans-serif", "cursive", "fantasy", "monospace"];
+const DEFAULT_FONT_FAMILIES: FontFamilies = FontFamilies {
+    serif: "serif",
+    sans_serif: "sans-serif",
+    cursive: "cursive",
+    fantasy: "fantasy",
+    monospace: "monospace",
+};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum FitTo {
@@ -163,42 +177,53 @@ fn load_fonts(
         fontdb.load_font_data(data);
     }
 
-    let [serif, sans_serif, cursive, fantasy, monospace] = DEFAULT_FONT_FAMILIES;
     let use_system_mapping = cfg!(target_os = "linux") && !skip_system_fonts;
-    // Keep the system mapping when none of the loaded fonts supplies the Linux default.
-    let mut set_family =
-        |family: Option<String>, default: &str, set: fn(&mut fontdb::Database, String)| {
-            if let Some(family) = family {
-                set(fontdb, family);
-            } else if !use_system_mapping
-                || fontdb
+    let family_name = |fontdb: &fontdb::Database,
+                       family: Option<String>,
+                       generic: fontdb::Family<'_>,
+                       default: &str| {
+        family.unwrap_or_else(|| {
+            if use_system_mapping
+                && !fontdb
                     .faces()
                     .any(|face| face.families.iter().any(|(name, _)| name == default))
             {
-                set(fontdb, default.to_owned());
+                fontdb.family_name(&generic).to_owned()
+            } else {
+                default.to_owned()
             }
-        };
-    set_family(serif_family, serif, fontdb::Database::set_serif_family);
-    set_family(
+        })
+    };
+    fontdb.set_serif_family(family_name(
+        fontdb,
+        serif_family,
+        fontdb::Family::Serif,
+        DEFAULT_FONT_FAMILIES.serif,
+    ));
+    fontdb.set_sans_serif_family(family_name(
+        fontdb,
         sans_serif_family,
-        sans_serif,
-        fontdb::Database::set_sans_serif_family,
-    );
-    set_family(
+        fontdb::Family::SansSerif,
+        DEFAULT_FONT_FAMILIES.sans_serif,
+    ));
+    fontdb.set_cursive_family(family_name(
+        fontdb,
         cursive_family,
-        cursive,
-        fontdb::Database::set_cursive_family,
-    );
-    set_family(
+        fontdb::Family::Cursive,
+        DEFAULT_FONT_FAMILIES.cursive,
+    ));
+    fontdb.set_fantasy_family(family_name(
+        fontdb,
         fantasy_family,
-        fantasy,
-        fontdb::Database::set_fantasy_family,
-    );
-    set_family(
+        fontdb::Family::Fantasy,
+        DEFAULT_FONT_FAMILIES.fantasy,
+    ));
+    fontdb.set_monospace_family(family_name(
+        fontdb,
         monospace_family,
-        monospace,
-        fontdb::Database::set_monospace_family,
-    );
+        fontdb::Family::Monospace,
+        DEFAULT_FONT_FAMILIES.monospace,
+    ));
 }
 
 fn svg_to_skia_color(color: svgtypes::Color) -> resvg::tiny_skia::Color {
@@ -555,7 +580,7 @@ fn svg_to_bytes(
     let usvg_options = resvg::usvg::Options {
         resources_dir: _resources_dir,
         dpi: dpi_value,
-        font_family: font_family.unwrap_or_else(|| DEFAULT_FONT_FAMILIES[0].to_owned()),
+        font_family: font_family.unwrap_or_else(|| DEFAULT_FONT_FAMILIES.serif.to_owned()),
         font_size: font_size_value,
         languages: languages.unwrap_or(vec![]),
         shape_rendering: _shape_rendering,
