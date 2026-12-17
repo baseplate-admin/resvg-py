@@ -12,7 +12,7 @@ Requirements
      - Arch
      - Notes
    * - Linux
-     - x86\_64, x86, aarch64, armv7, s390x, ppc64le
+     - x86\_64, x86, aarch64, armv7, s390x, ppc64le, riscv64
      - manylinux **and** musllinux wheels
    * - Windows
      - x64, x86, ARM64

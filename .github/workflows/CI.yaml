@@ -54,6 +54,8 @@ jobs:
             target: s390x
           - runner: ubuntu-26.04
             target: ppc64le
+          - runner: ubuntu-26.04
+            target: riscv64
         abi:
           - { tag: abi3, name: "abi3 (GIL 3.10+)", interpreter: python3.14 }
           - { tag: cp314t, name: "cp314t (free-threaded 3.14)", interpreter: python3.14t }
