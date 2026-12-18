@@ -177,53 +177,47 @@ fn load_fonts(
         fontdb.load_font_data(data);
     }
 
+    type SetFamily = fn(&mut fontdb::Database, String);
+    let defaults = DEFAULT_FONT_FAMILIES;
+    let families: [(_, _, SetFamily); 5] = [
+        (
+            serif_family,
+            defaults.serif,
+            fontdb::Database::set_serif_family,
+        ),
+        (
+            sans_serif_family,
+            defaults.sans_serif,
+            fontdb::Database::set_sans_serif_family,
+        ),
+        (
+            cursive_family,
+            defaults.cursive,
+            fontdb::Database::set_cursive_family,
+        ),
+        (
+            fantasy_family,
+            defaults.fantasy,
+            fontdb::Database::set_fantasy_family,
+        ),
+        (
+            monospace_family,
+            defaults.monospace,
+            fontdb::Database::set_monospace_family,
+        ),
+    ];
     let use_system_mapping = cfg!(target_os = "linux") && !skip_system_fonts;
-    let family_name = |fontdb: &fontdb::Database,
-                       family: Option<String>,
-                       generic: fontdb::Family<'_>,
-                       default: &str| {
-        family.unwrap_or_else(|| {
-            if use_system_mapping
-                && !fontdb
-                    .faces()
-                    .any(|face| face.families.iter().any(|(name, _)| name == default))
-            {
-                fontdb.family_name(&generic).to_owned()
-            } else {
-                default.to_owned()
-            }
-        })
-    };
-    fontdb.set_serif_family(family_name(
-        fontdb,
-        serif_family,
-        fontdb::Family::Serif,
-        DEFAULT_FONT_FAMILIES.serif,
-    ));
-    fontdb.set_sans_serif_family(family_name(
-        fontdb,
-        sans_serif_family,
-        fontdb::Family::SansSerif,
-        DEFAULT_FONT_FAMILIES.sans_serif,
-    ));
-    fontdb.set_cursive_family(family_name(
-        fontdb,
-        cursive_family,
-        fontdb::Family::Cursive,
-        DEFAULT_FONT_FAMILIES.cursive,
-    ));
-    fontdb.set_fantasy_family(family_name(
-        fontdb,
-        fantasy_family,
-        fontdb::Family::Fantasy,
-        DEFAULT_FONT_FAMILIES.fantasy,
-    ));
-    fontdb.set_monospace_family(family_name(
-        fontdb,
-        monospace_family,
-        fontdb::Family::Monospace,
-        DEFAULT_FONT_FAMILIES.monospace,
-    ));
+    for (family, default, set_family) in families {
+        if let Some(family) = family {
+            set_family(fontdb, family);
+        } else if !use_system_mapping
+            || fontdb
+                .faces()
+                .any(|face| face.families.iter().any(|(name, _)| name == default))
+        {
+            set_family(fontdb, default.to_owned());
+        }
+    }
 }
 
 fn svg_to_skia_color(color: svgtypes::Color) -> resvg::tiny_skia::Color {
