@@ -12,8 +12,11 @@ Requirements
      - Arch
      - Notes
    * - Linux
-     - x86\_64, x86, aarch64, armv7, s390x, ppc64le, riscv64
+     - x86\_64, x86, aarch64, armv7
      - manylinux **and** musllinux wheels
+   * - Linux
+     - s390x, ppc64le, riscv64
+     - manylinux wheels only
    * - Windows
      - x64, x86, ARM64
      - Pre-built wheels on PyPI

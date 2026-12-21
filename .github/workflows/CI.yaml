@@ -140,6 +140,8 @@ jobs:
             variant: *pypy311_pp73
           - platform: {name: linux, target: ppc64le, runner: ubuntu-26.04}
             variant: *pypy311_pp73
+          - platform: {name: linux, target: riscv64, runner: ubuntu-26.04}
+            variant: *pypy311_pp73
           - platform: {name: musllinux, target: x86_64, runner: ubuntu-26.04}
             variant: *pypy311_pp73
             manylinux: musllinux_1_2
