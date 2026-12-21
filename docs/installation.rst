@@ -131,8 +131,8 @@ Verify installation
 Install from source
 -------------------
 
-If no wheel is available for your platform, build from source with
-`maturin <https://github.com/PyO3/maturin>`_:
+Building from source requires Rust 1.89 or later and
+`maturin <https://github.com/PyO3/maturin>`_.
 
 .. tabs::
 

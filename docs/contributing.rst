@@ -12,7 +12,7 @@ Prerequisites
 -------------
 
 * Install `uv <https://astral.sh/uv>`_
-* Rust toolchain (``rustc``, ``cargo``)
+* Rust 1.89 or later (``rustc``, ``cargo``)
 * Python 3.10+
 
 Development workflow

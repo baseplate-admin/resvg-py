@@ -55,7 +55,7 @@ Parameter reference
    * - ``skip_system_fonts``
      - ``bool``
      - ``False``
-     - Skip loading system fonts. Provide ``font_files`` or ``font_dirs``.
+     - Skip loading system fonts. Provide ``font_files``, ``font_dirs`` or ``font_data``.
    * - ``log_information``
      - ``bool``
      - ``False``
@@ -136,6 +136,16 @@ Parameter reference
      - ``str``
      - ``"optimize_quality"``
      - Image rendering policy.
+   * - ``font_data``
+     - ``list[bytes] | None``
+     - ``None``
+     - Font contents (TrueType or OpenType) loaded from memory.
+   * - ``max_depth``
+     - ``int``
+     - ``1024``
+     - Maximum SVG nesting depth during parsing, from 0 to ``2**32 - 1``.
+       If the main SVG exceeds the limit, parsing raises :py:exc:`ValueError`.
+       Increasing the limit can increase stack usage.
 
 Rendering policies
 ~~~~~~~~~~~~~~~~~~
